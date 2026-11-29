@@ -1,6 +1,6 @@
 \section{Experiment}
 \subsection{Dataset and Setup}
-This work targets the 6082 aluminum alloy control-arm forging and constructs a dataset of 600 forging simulations based on DEFORM-3D, in which both the initial temperature field and the forging speed vary, and each sequence contains 67 deformation steps. Ten non-uniform initial temperature fields are obtained by simulating the cooling process. Each simulation outputs multi-physics fields such as temperature, von Mises stress, and damage, which are stored as point clouds with about 5000 points per step, each point recording its coordinate $(x,y,z)$ and the corresponding physical quantities; the dataset is split into training, validation, and test sets.
+This work targets the 6082 aluminum alloy control-arm forging and constructs a dataset of 600 forging simulations based on DEFORM-3D, in which both the initial temperature field and the forging speed vary, and each sequence contains 67 deformation steps. Ten non-uniform initial temperature fields are obtained by simulating the cooling process. Each simulation outputs three physical fields---temperature, von Mises stress, and damage---which are stored as point clouds with about 5000 points per step, each point recording its coordinate $(x,y,z)$ and the corresponding three physical quantities; the dataset is split into training, validation, and test sets.
 % 【待定：训练/验证/测试划分比例】
 
 For preprocessing, the absolute coordinates of all points are normalized along the three axes with a shared scale to preserve the workpiece shape.
