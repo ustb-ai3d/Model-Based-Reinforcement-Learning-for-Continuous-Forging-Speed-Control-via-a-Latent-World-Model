@@ -1,7 +1,7 @@
 \section{Forging Optimization Control}
 \label{sec:control}
 
-This section builds a continuous speed-profile policy on top of the world model in Section \ref{sec:world_model}. With the world model as a propagatable environment, the policy performs stepwise decision-making conditioned on the latent state inside the world model to generate the entire continuous speed profile, which is then deployed to the equipment once; training is conducted entirely within the world model without interacting with the real equipment. The overall pipeline is shown in Fig.~\ref{fig:control}.
+This section builds a continuous speed-profile policy on top of the world model in Section \ref{sec:world_model}. With the world model as a rollout environment, the policy performs stepwise decision-making conditioned on the latent state inside the world model to generate the entire continuous speed profile, which is then deployed to the equipment once; training is conducted entirely within the world model without interacting with the real equipment. The overall pipeline is shown in Fig.~\ref{fig:control}.
 
 \begin{figure}[htbp]
 \centerline{\includegraphics[width=17.6cm]{control-1-wide.pdf}}
@@ -10,11 +10,11 @@ This section builds a continuous speed-profile policy on top of the world model 
 \end{figure}
 
 \subsection{Decision Problem Formulation within the World Model}
-The die-speed decision is formulated as a finite-horizon constrained Markov decision process (CMDP) with safety constraints~\cite{altman2021constrained}, defined only within the world model for offline policy training: the state transition is provided by the world model, and training does not interact with the equipment. The process has five elements---state, action, transition, reward, and cost---each defined below.
+The speed-profile decision is formulated as a finite-horizon constrained Markov decision process (CMDP) with safety constraints~\cite{altman2021constrained}, defined only within the world model for offline policy training: the state transition is provided by the world model, and training does not interact with the equipment. The process has five elements---state, action, transition, reward, and cost---each defined below.
 
-\textbf{State.} The latent state $c_k\in\mathbb{R}^{d}$ inside the world model serves as the state, and both the policy and the value function take the latent state $c_k$ as input. The decoded geometry--multi-physics point cloud (i.e., the reconstructed point cloud $\hat{X}_k$ in Section \ref{sec:world_model}) $o_k=\mathrm{Dec}(c_k)\in\mathbb{R}^{N\times 6}$ ($o_k$ is a deterministic function of $c_k$) is used only to compute the reward and cost during training and does not participate in decision-making.
+\textbf{State.} The latent state $c_k\in\mathbb{R}^{d}$ inside the world model serves as the state, and both the policy and the value function take the latent state $c_k$ as input. The decoded geometry--multi-physics point cloud $\hat{X}_k=\mathrm{Dec}(c_k)\in\mathbb{R}^{N\times 6}$ (the reconstructed point cloud in Section \ref{sec:world_model}, a deterministic function of $c_k$) is used only to compute the reward and cost during training and does not participate in decision-making.
 
-\textbf{Action.} The policy determines the die speed step by step along the stroke: at step $k$, at the cumulative stroke (displacement) $s_k$, it outputs the speed of that step $v_k=a_k\in\mathbb{R}$, bounded by the equipment capability, $v_k\in[v_{\min},v_{\max}]$. The per-step speeds constitute the speed profile $v(s)$ with the stroke as the independent variable; then, via $dt=ds/v(s)$, the independent variable is converted from displacement $s$ to time $t$, yielding the speed profile with time as the independent variable
+\textbf{Action.} The policy determines the forging speed step by step along the stroke: at step $k$, at the cumulative stroke (displacement) $s_k$, it outputs the speed of that step $v_k=a_k\in\mathbb{R}$, bounded by the equipment capability, $v_k\in[v_{\min},v_{\max}]$. The per-step speeds constitute the speed profile $v(s)$ with the stroke as the independent variable; then, via $dt=ds/v(s)$, the independent variable is converted from displacement $s$ to time $t$, yielding the speed profile with time as the independent variable
 \begin{equation}
 v_y(t)=v\big(s(t)\big),
 \end{equation}
@@ -43,16 +43,16 @@ where $\Delta t_k$ is the duration of the $k$-th segment, and $w_1$, $w_2$, $w_3
 \begin{equation}
 e_k=\mathrm{relu}(D_k-D_{\text{cr}}),
 \end{equation}
-where $D_k$ is the maximum damage of the workpiece at step $k$, i.e., the maximum of the damage field at that step (the value of $D(t)$ in Eq.~\ref{equ:damage_max} at step $k$); $D_{\text{cr}}$ is the critical damage value, and $e_k=0$ indicates no violation at that step.
+where $D_k$ is the maximum of the damage field decoded by the world model at step $k$ (the predicted counterpart of $D(t)$ in Eq.~\ref{equ:damage_max}); $D_{\text{cr}}$ is the critical damage value, and $e_k=0$ indicates no violation at that step.
 
 \textbf{Optimization objective.} Maximize the cumulative reward while satisfying the damage constraint at every step:
 \begin{equation}
 \max_{\psi}\ \mathbb{E}\Big[\sum_{k}\gamma^{k} r_k\Big]\quad \text{s.t.}\quad \mathbb{E}[e_k]\le 0,\quad \forall k,
 \end{equation}
-where $\gamma$ is the discount factor. The constraint is stepwise, i.e., the accumulated damage must not exceed the critical value at every step ($D_k\le D_{\text{cr}}$).
+where $\gamma$ is the discount factor. The constraint is stepwise, i.e., the accumulated damage must not exceed the critical value at every step ($D_k\le D_{\text{cr}}$); since $e_k\ge0$, the inequality $\mathbb{E}[e_k]\le0$ is equivalent to $e_k=0$ almost surely.
 
 \subsection{Continuous Representation of the Action}
-The die speed is given continuously with the stroke as the independent variable and is differentiable along the stroke, so the speed profile $v_y(t)$ is smooth with no acceleration jumps and can be directly substituted into the stroke integral $\frac{dc}{ds}=g(c,\,v_y(t))$ of the latent dynamics model; the change of the single-step speed is thus smoothly distributed along the stroke without high-frequency jitter. The stroke equality holds automatically by the definition in the displacement domain, and the speed bounds and the damage constraint only delimit the feasible region without compressing the decision freedom.
+The forging speed is given continuously with the stroke as the independent variable and is differentiable along the stroke, so the speed profile $v_y(t)$ is smooth with no acceleration jumps and can be directly substituted into the stroke integral $\frac{dc}{ds}=g(c,\,v_y(t))$ of the latent dynamics model; the change of the single-step speed is thus smoothly distributed along the stroke without high-frequency jitter. The stroke equality holds automatically by the definition in the displacement domain, and the speed bounds and the damage constraint only delimit the feasible region without compressing the decision freedom.
 % 【实验章待补：动作参数化消融——样条插值 vs 折线直连】
 
 \subsection{Policy and Optimization Algorithm}
@@ -69,21 +69,18 @@ Offline safe reinforcement learning is adopted to solve this CMDP: the stepwise 
 \begin{equation}
 \tilde r_k=r_k-\lambda\,e_k,
 \end{equation}
-where $r_k$ is the reward at step $k$, $e_k$ is the damage violation at step $k$, and $\lambda$ is the dual variable. The Lagrangian function is constructed as
-\begin{equation}
-\mathcal{L}(\psi,\lambda)=\mathbb{E}\Big[\sum_{k}\gamma^{k}\ln \pi_{\psi}(a_k\mid c_k)\cdot A(c_k,a_k)\Big],
-\end{equation}
-where the stepwise advantage function is
+where $r_k$ is the reward at step $k$, $e_k$ is the damage violation at step $k$, and $\lambda$ is the dual variable. The Lagrangian relaxation yields the unconstrained objective $\mathcal{L}(\psi,\lambda)=\mathbb{E}[\sum_{k}\gamma^{k}(r_k-\lambda e_k)]$, which is optimized by the policy gradient with the stepwise advantage function
 \begin{equation}
 A(c_k,a_k)=\tilde r_k+\gamma\hat{V}(c_{k+1})-\hat{V}(c_k),
 \end{equation}
-and $\hat{V}(c_k)$ is the value estimate (critic), whose network parameters are denoted $\phi$. The value network is trained by minimizing the one-step temporal-difference (TD) error, with the target side stopped-gradient:
+whose surrogate loss is $\mathbb{E}[\sum_{k}\gamma^{k}\ln\pi_{\psi}(a_k\mid c_k)\cdot A(c_k,a_k)]$.
+Here $\hat{V}(c_k)$ is the value estimate (critic), whose network parameters are denoted $\phi$. The value network is trained by minimizing the one-step temporal-difference (TD) error, with the target side stopped-gradient:
 \begin{equation}
 \mathcal{L}_{V}(\phi)=\mathbb{E}\Big[\big(\hat{V}(c_k)-\big[\tilde r_k+\gamma\,\mathrm{sg}(\hat{V}(c_{k+1}))\big]\big)^{2}\Big],
 \end{equation}
 where $\mathrm{sg}(\cdot)$ is the stop-gradient operator. To encourage exploration and prevent premature convergence, a stepwise entropy regularization term is added. Furthermore, a ``slow-then-fast'' speed is motivated by damage control~\cite{bambach2018towards}: a low early speed suppresses damage initiation, and the speed rises after the material softens. Instead of hard-coding this prior into a parameterized curve family, we encode it as a soft monotonicity regularization:
 \begin{equation}
-\mathcal{R}_{\text{mono}}(\psi)=\mathbb{E}\Big[\sum_{k}\gamma^{k}\,\max\big(0,\,v_k-v_{k+1}\big)\Big],
+\mathcal{R}_{\text{mono}}(\psi)=\mathbb{E}\Big[\sum_{k}\gamma^{k}\,\max\big(0,\,v_k-v_{k+1}\big)\Big].
 \end{equation}
 This regularization is positive only when $v_k>v_{k+1}$ (the current step is faster than the next, i.e., decelerating) and zero otherwise, so it penalizes only the deceleration segments and induces a monotonically non-decreasing speed; it has no preference over the acceleration magnitude and thus does not restrict the policy's ability to represent any speed profile. Incorporating the entropy regularization and the monotonicity regularization into the objective yields
 \begin{equation}

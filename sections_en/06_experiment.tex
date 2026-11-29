@@ -29,14 +29,13 @@ To evaluate the prediction accuracy of the world model, taking the stress field 
 \label{fig:model_result}
 \end{figure}
 
-Errors are further quantified on the test set. At inference, the trained latent dynamics model integrates along the stroke to propagate, and the decoder reconstructs the point cloud. The geometry error is reported as per-axis root mean square error (RMSE) in mm, and the physical-field errors are normalized by the mean and variance of each field on the training set, computed per channel and then averaged, with the errors compared pointwise with the corresponding FE results. Under this rollout manner, the per-axis geometry RMSE is 1.63 mm, and the averaged normalized MSE over the three physical fields is 0.080; the per-channel results are shown in Table~\ref{tab:model_error}. Among the three channels, the von Mises stress has the highest normalized error, followed by temperature and then damage, consistent with the stress being the most history-dependent and process-sensitive field, whereas the damage error is diluted by abundant near-zero points. The decision stage requires repeatedly rolling out the entire curve within the world model, thereby supporting stepwise decision-making.
+Errors are further quantified on the test set. At inference, the trained latent dynamics model integrates along the stroke to propagate, and the decoder reconstructs the point cloud. The geometry error is reported as per-axis root mean square error (RMSE) in mm. The physical-field errors are normalized by the mean and variance of each field on the training set, computed per channel, and then averaged; all errors are compared pointwise with the corresponding FE results. Under this rollout manner, the per-axis geometry RMSE is 1.63 mm, and the averaged normalized MSE over the three physical fields is 0.080; the per-channel results are shown in Table~\ref{tab:model_error}. Among the three channels, the von Mises stress has the highest normalized error, followed by temperature and then damage: the stress is the most history-dependent and process-sensitive field, the temperature is heat-conduction-dominated and comparatively easier to fit, and the damage error is diluted by abundant near-zero points. The decision stage requires repeatedly rolling out the entire curve within the world model, thereby supporting stepwise decision-making.
 
 \begin{table}[htbp]
 \centering
 \caption{Prediction errors of the proposed and baseline methods}
 \label{tab:model_error}
 \setlength{\tabcolsep}{5pt}
-\footnotesize
 \begin{tabular}{l c c c c c}
 \toprule
  & RMSE (mm) & \multicolumn{4}{c}{Normalized MSE} \\
@@ -51,7 +50,7 @@ DeepONet (no latent) & 1.57 & 0.129 & 0.255 & 0.031 & 0.138 \\
 {\footnotesize Note: geometry is per-axis RMSE (mm); field normalized MSE uses training-set statistics; avg.\ is the mean over the three field channels; all metrics are averaged over the test-set rollout. Full-model physical RMSE: 8.8\,$^{\circ}$C, 6.3 MPa, $4.7\times10^{-3}$ (temperature, von Mises, damage).}
 \end{table}
 
-The training-set errors are of the same order as those on the test set (1.87 mm, 9.7\,$^{\circ}$C, 7.9 MPa, $5.6\times10^{-3}$ for geometry, temperature, von Mises stress, and damage), confirming the absence of overfitting.
+The training-set errors (1.87 mm, 9.7\,$^{\circ}$C, 7.9 MPa, $5.6\times10^{-3}$) are slightly higher than the test-set errors yet of the same order, owing to wider training coverage, confirming the absence of overfitting.
 
 
 
@@ -125,7 +124,7 @@ PSO        & 108.72$\pm$11.55 & 2580$\pm$1370 & 0.00 \\
 \label{tab:Method Comparison}
 \end{table}
 
-Fig.~\ref{fig:pso_objective} shows the convergence of the PSO objective: it needs about 0.9 s to reach an objective comparable to the parametric policy and 2580 ms to fully converge, whereas the parametric policy returns the speed parameter in a single forward pass.
+Fig.~\ref{fig:pso_objective} shows the convergence of the PSO objective: it needs about 900 ms to reach an objective comparable to the parametric policy and 2580 ms to fully converge, whereas the parametric policy returns the speed parameter in a single forward pass.
 
 \begin{figure}[htbp]
 \centerline{\includegraphics[width=9cm]{PSO-Objective_linear.pdf}}
