@@ -4,13 +4,13 @@
 This section builds a continuous speed-profile policy on top of the world model in Section \ref{sec:world_model}. With the world model as a propagatable environment, the policy performs stepwise decision-making conditioned on the latent state inside the world model to generate the entire continuous speed profile, which is then deployed to the equipment once; training is conducted entirely within the world model without interacting with the real equipment. The overall pipeline is shown in Fig.~\ref{fig:control}.
 
 \begin{figure}[htbp]
-\centerline{\includegraphics[width=12cm]{control-1-wide.pdf}}
+\centerline{\includegraphics[width=17.6cm]{control-1-wide.pdf}}
 \caption{Schematic of policy training.}
 \label{fig:control}
 \end{figure}
 
 \subsection{Decision Problem Formulation within the World Model}
-The die-speed decision is formulated as a finite-horizon constrained Markov decision process (CMDP) with safety constraints~\cite{altman2021constrained}. This process is defined only within the world model and is used for offline policy training: the state transition is provided by the world model, and the entire training does not interact with the equipment; after training, the complete speed profile is deployed once and executed. The process is defined by five elements---state, action, transition, reward, and cost---and the objective is to maximize the cumulative reward subject to the cumulative cost constraints. Each element is defined below.
+The die-speed decision is formulated as a finite-horizon constrained Markov decision process (CMDP) with safety constraints~\cite{altman2021constrained}, defined only within the world model for offline policy training: the state transition is provided by the world model, and training does not interact with the equipment. The process has five elements---state, action, transition, reward, and cost---each defined below.
 
 \textbf{State.} The latent state $c_k\in\mathbb{R}^{d}$ inside the world model serves as the state, and both the policy and the value function take the latent state $c_k$ as input. The decoded geometry--multi-physics point cloud (i.e., the reconstructed point cloud $\hat{X}_k$ in Section \ref{sec:world_model}) $o_k=\mathrm{Dec}(c_k)\in\mathbb{R}^{N\times 6}$ ($o_k$ is a deterministic function of $c_k$) is used only to compute the reward and cost during training and does not participate in decision-making.
 
@@ -41,13 +41,13 @@ where $\Delta t_k$ is the duration of the $k$-th segment, and $w_1$, $w_2$, $w_3
 
 \textbf{Cost.} The cost characterizes the stepwise damage violation:
 \begin{equation}
-d_k=\mathrm{relu}(D_k-D_{\text{cr}}),
+e_k=\mathrm{relu}(D_k-D_{\text{cr}}),
 \end{equation}
-where $D_k$ is the maximum accumulated damage of the workpiece at step $k$, i.e., the maximum of the damage field at that step, corresponding to the value of $D(t)$ in Eq.~\ref{equ:model} at step $k$; $D_{\text{cr}}$ is the critical damage value, and $d_k=0$ indicates no violation at that step.
+where $D_k$ is the maximum damage of the workpiece at step $k$, i.e., the maximum of the damage field at that step (the value of $D(t)$ in Eq.~\ref{equ:damage_max} at step $k$); $D_{\text{cr}}$ is the critical damage value, and $e_k=0$ indicates no violation at that step.
 
 \textbf{Optimization objective.} Maximize the cumulative reward while satisfying the damage constraint at every step:
 \begin{equation}
-\max_{\psi}\ \mathbb{E}\Big[\sum_{k}\gamma^{k} r_k\Big]\quad \text{s.t.}\quad \mathbb{E}[d_k]\le 0,\quad \forall k,
+\max_{\psi}\ \mathbb{E}\Big[\sum_{k}\gamma^{k} r_k\Big]\quad \text{s.t.}\quad \mathbb{E}[e_k]\le 0,\quad \forall k,
 \end{equation}
 where $\gamma$ is the discount factor. The constraint is stepwise, i.e., the accumulated damage must not exceed the critical value at every step ($D_k\le D_{\text{cr}}$).
 
@@ -67,9 +67,9 @@ where $\mu_{\psi}(c_k)\in\mathbb{R}$ and $\sigma_{\psi}(c_k)\in\mathbb{R}_{>0}$ 
 
 Offline safe reinforcement learning is adopted to solve this CMDP: the stepwise constraint is converted into an unconstrained form via Lagrangian relaxation, defining a constraint-aware single-step reward
 \begin{equation}
-\tilde r_k=r_k-\lambda\,d_k,
+\tilde r_k=r_k-\lambda\,e_k,
 \end{equation}
-where $r_k$ is the reward at step $k$, $d_k$ is the damage violation at step $k$, and $\lambda$ is the dual variable. The Lagrangian function is constructed as
+where $r_k$ is the reward at step $k$, $e_k$ is the damage violation at step $k$, and $\lambda$ is the dual variable. The Lagrangian function is constructed as
 \begin{equation}
 \mathcal{L}(\psi,\lambda)=\mathbb{E}\Big[\sum_{k}\gamma^{k}\ln \pi_{\psi}(a_k\mid c_k)\cdot A(c_k,a_k)\Big],
 \end{equation}
@@ -81,7 +81,7 @@ and $\hat{V}(c_k)$ is the value estimate (critic), whose network parameters are 
 \begin{equation}
 \mathcal{L}_{V}(\phi)=\mathbb{E}\Big[\big(\hat{V}(c_k)-\big[\tilde r_k+\gamma\,\mathrm{sg}(\hat{V}(c_{k+1}))\big]\big)^{2}\Big],
 \end{equation}
-where $\mathrm{sg}(\cdot)$ is the stop-gradient operator. To encourage exploration and prevent premature convergence, a stepwise entropy regularization term is added. Furthermore, the ``slow-then-fast'' shape of the die speed has a clear motivation for damage control~\cite{bambach2018towards}: at the early stage of deformation the contact impact and local stress concentration make damage initiation most sensitive, so a low speed suppresses damage accumulation, and after the material softens sufficiently the speed is increased to shorten the high-temperature dwell. This work does not follow that prior work in hard-coding the prior into a parameterized curve family; instead, it is reduced to a soft preference via a monotonicity regularization term:
+where $\mathrm{sg}(\cdot)$ is the stop-gradient operator. To encourage exploration and prevent premature convergence, a stepwise entropy regularization term is added. Furthermore, a ``slow-then-fast'' speed is motivated by damage control~\cite{bambach2018towards}: a low early speed suppresses damage initiation, and the speed rises after the material softens. Instead of hard-coding this prior into a parameterized curve family, we encode it as a soft monotonicity regularization:
 \begin{equation}
 \mathcal{R}_{\text{mono}}(\psi)=\mathbb{E}\Big[\sum_{k}\gamma^{k}\,\max\big(0,\,v_k-v_{k+1}\big)\Big],
 \end{equation}
@@ -96,9 +96,9 @@ where $\eta$ and $\lambda_m$ are the entropy coefficient and the monotonicity re
 
 The optimization adopts dual gradient ascent: first fix $\lambda$ and maximize $\mathcal{J}$ with respect to $\psi$ to update the policy parameters; then fix $\psi$ and update the dual variable according to the degree of constraint violation
 \begin{equation}
-\lambda\leftarrow\max\big(0,\ \lambda+\alpha_{\lambda}\bar{d}\big),\qquad \bar{d}=\max_{k}\,(D_k-D_{\text{cr}}),
+\lambda\leftarrow\max\big(0,\ \lambda+\alpha_{\lambda}\bar{e}\big),\qquad \bar{e}=\max_{k}\,(D_k-D_{\text{cr}}),
 \end{equation}
-where $\alpha_{\lambda}$ is the dual step size, and $\bar{d}$ is the maximum (signed) difference between the damage and the critical value over all steps along the entire trajectory. When a violation step exists ($\bar{d}>0$), $\lambda$ increases to strengthen the penalty; when every step is below the critical value ($\bar{d}<0$), $\lambda$ decreases to relax the constraint. The policy training collects experience via closed-loop rollout within the world model: at each step the speed $v_k$ is output conditioned on the latent state $c_k$, and the state is advanced autoregressively by the world model as $c_{k+1}=c_k+\int_{s_k}^{s_{k+1}}g(c,v_y(t))\,ds$, isomorphic to the solving stage; the whole process is offline and requires no interaction with the real equipment. Training uses a mixed experience replay buffer, where the transition samples come from the finite-element simulation dataset $\mathcal{B}$ and the data generated by world-model propagation; $\rho$ is the proportion of simulation data in a batch, and the two kinds of samples are mixed according to this proportion to jointly participate in the update.
+where $\alpha_{\lambda}$ is the dual step size, and $\bar{e}$ is the maximum (signed) difference between the damage and the critical value over all steps along the entire trajectory. When a violation step exists ($\bar{e}>0$), $\lambda$ increases to strengthen the penalty; when every step is below the critical value ($\bar{e}<0$), $\lambda$ decreases to relax the constraint. The policy training collects experience via closed-loop rollout within the world model: at each step the speed $v_k$ is output conditioned on the latent state $c_k$, and the state is advanced autoregressively by the world model as $c_{k+1}=c_k+\int_{s_k}^{s_{k+1}}g(c,v_y(t))\,ds$, isomorphic to the solving stage; the whole process is offline and requires no interaction with the real equipment. Training uses a mixed experience replay buffer, where the transition samples come from the finite-element simulation dataset $\mathcal{B}$ and the data generated by world-model propagation; $\rho$ is the proportion of simulation data in a batch, and the two kinds of samples are mixed according to this proportion to jointly participate in the update.
 
 \subsection{Decision Solving and Execution}
-In the solving stage, the policy performs stepwise rollout decision-making within the world model: at step $k$, the speed $v_k$ is output conditioned on the latent state $c_k$; after obtaining the per-step speeds, the entire profile $v_y(t)$ is assembled. In the execution stage, this profile is deployed to the equipment once, and the equipment provides no online feedback. Compared with the single-shot parametric policy that outputs $\theta$ once and generates the entire profile in a feedforward manner, the stepwise decision-making of this work can exploit the evolution information of damage, stress, and other quantities step by step and adapt to different initial temperature fields.
+In the solving stage, the policy rolls out step by step within the world model and assembles the per-step speeds into the full profile $v_y(t)$, which is then deployed once to the equipment with no online feedback. Unlike the single-shot parametric policy that outputs $\theta$ once in a feedforward manner, this stepwise decision-making exploits the evolving damage and stress to adapt to different initial temperature fields.

@@ -41,13 +41,13 @@ r_k=w_1 e^{-\Delta t_k}-w_2\,\bar{\sigma}_k-w_3\,u_k,
 
 \textbf{代价} 刻画逐步损伤越限：
 \begin{equation}
-d_k=\mathrm{relu}(D_k-D_{\text{cr}}),
+e_k=\mathrm{relu}(D_k-D_{\text{cr}}),
 \end{equation}
-其中 $D_k$ 为第 $k$ 步工件的最大损伤累积值，即该步损伤场的最大值，对应式~\ref{equ:model}~中 $D(t)$ 在第 $k$ 步的取值；$D_{\text{cr}}$ 为临界损伤值，$d_k=0$ 表示该步未越限。
+其中 $D_k$ 为第 $k$ 步工件的最大损伤，即该步损伤场的最大值（式~\ref{equ:damage_max}~中 $D(t)$ 在第 $k$ 步的取值）；$D_{\text{cr}}$ 为临界损伤值，$e_k=0$ 表示该步未越限。
 
 \textbf{优化目标} 在每一步均满足损伤约束的前提下最大化累积奖励：
 \begin{equation}
-\max_{\psi}\ \mathbb{E}\Big[\sum_{k}\gamma^{k} r_k\Big]\quad \text{s.t.}\quad \mathbb{E}[d_k]\le 0,\quad \forall k,
+\max_{\psi}\ \mathbb{E}\Big[\sum_{k}\gamma^{k} r_k\Big]\quad \text{s.t.}\quad \mathbb{E}[e_k]\le 0,\quad \forall k,
 \end{equation}
 其中 $\gamma$ 为折扣因子。约束是逐步的，即要求每一步的损伤累积值均不越限（$D_k\le D_{\text{cr}}$）。
 
@@ -67,9 +67,9 @@ a_k&=\mu_{\psi}(c_k)+\sigma_{\psi}(c_k)\odot\varepsilon,\quad \varepsilon\sim\ma
 
 采用离线安全强化学习求解该 CMDP：以拉格朗日松弛将逐步约束转化为无约束形式，定义约束感知的单步奖励
 \begin{equation}
-\tilde r_k=r_k-\lambda\,d_k,
+\tilde r_k=r_k-\lambda\,e_k,
 \end{equation}
-其中 $r_k$ 为第 $k$ 步奖励，$d_k$ 为第 $k$ 步损伤越限量，$\lambda$ 为对偶变量。构造拉格朗日函数
+其中 $r_k$ 为第 $k$ 步奖励，$e_k$ 为第 $k$ 步损伤越限量，$\lambda$ 为对偶变量。构造拉格朗日函数
 \begin{equation}
 \mathcal{L}(\psi,\lambda)=\mathbb{E}\Big[\sum_{k}\gamma^{k}\ln \pi_{\psi}(a_k\mid c_k)\cdot A(c_k,a_k)\Big],
 \end{equation}
@@ -96,9 +96,9 @@ $\hat{V}(c_k)$ 为价值估计（critic），其网络参数记为 $\phi$。价�
 
 优化采用对偶梯度上升：先固定 $\lambda$、按 $\psi$ 最大化 $\mathcal{J}$ 更新策略参数；再固定 $\psi$、依约束违反程度更新对偶变量
 \begin{equation}
-\lambda\leftarrow\max\big(0,\ \lambda+\alpha_{\lambda}\bar{d}\big),\qquad \bar{d}=\max_{k}\,(D_k-D_{\text{cr}}),
+\lambda\leftarrow\max\big(0,\ \lambda+\alpha_{\lambda}\bar{e}\big),\qquad \bar{e}=\max_{k}\,(D_k-D_{\text{cr}}),
 \end{equation}
-其中 $\alpha_{\lambda}$ 为对偶步长，$\bar{d}$ 为整条轨迹上各步损伤与临界值之差的最大值（带符号）。当存在越限步（$\bar{d}>0$）时 $\lambda$ 增大以加强惩罚；各步均低于临界值（$\bar{d}<0$）时 $\lambda$ 减小以放松约束。策略训练在世界模型内进行闭环 rollout 收集经验：每一步以隐状态 $c_k$ 为条件输出 $v_k$，状态由世界模型自回归推进 $c_{k+1}=c_k+\int_{s_k}^{s_{k+1}}g(c,v_y(t))\,ds$，与求解阶段同构；全程离线，无需与真实设备交互。训练采用混合经验回放缓冲，其中的转移样本来自有限元仿真数据集 $\mathcal{B}$ 与世界模型推演生成的数据；$\rho$ 为仿真数据在批次中所占的比例，两类样本按该比例混合后共同参与更新。
+其中 $\alpha_{\lambda}$ 为对偶步长，$\bar{e}$ 为整条轨迹上各步损伤与临界值之差的最大值（带符号）。当存在越限步（$\bar{e}>0$）时 $\lambda$ 增大以加强惩罚；各步均低于临界值（$\bar{e}<0$）时 $\lambda$ 减小以放松约束。策略训练在世界模型内进行闭环 rollout 收集经验：每一步以隐状态 $c_k$ 为条件输出 $v_k$，状态由世界模型自回归推进 $c_{k+1}=c_k+\int_{s_k}^{s_{k+1}}g(c,v_y(t))\,ds$，与求解阶段同构；全程离线，无需与真实设备交互。训练采用混合经验回放缓冲，其中的转移样本来自有限元仿真数据集 $\mathcal{B}$ 与世界模型推演生成的数据；$\rho$ 为仿真数据在批次中所占的比例，两类样本按该比例混合后共同参与更新。
 
 \subsection{决策求解与执行}
 求解阶段在世界模型内逐步 rollout 决策：第 $k$ 步以隐状态 $c_k$ 为条件输出 $v_k$；得到各步速度后拼成整条曲线 $v_y(t)$。执行阶段将该曲线一次性下发设备，设备不做在线反馈。与单次输出参数化决策（单次输出 $\theta$、前馈生成整条曲线）相比，本文的逐步决策可利用损伤、应力等演化信息，适应不同的初始温度场。

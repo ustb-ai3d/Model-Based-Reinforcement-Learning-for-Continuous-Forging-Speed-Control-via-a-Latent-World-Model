@@ -11,7 +11,19 @@ A Neural ODE describes the continuous evolution of a state via a parameterized v
 ~\cite{chen2018neural}. Compared with discrete-time recurrence, it characterizes the dynamics with a continuous independent variable, can be evaluated at arbitrary times, and supports backpropagation via the adjoint method. Such models have been applied to continuous-time modeling of industrial processes~\cite{yuan2022autonomous, yuan2023ode, yuan2022differential}.
 
 \subsection{World Model}
-A world model compresses high-dimensional observations into a low-dimensional latent state and learns the evolution of the state under actions in the latent space, thereby predicting the future without interacting with the real environment. A typical structure consists of an encoder, a latent dynamics model, and a decoder: the encoder maps observations to the latent state, the latent dynamics model predicts the latent state at the next time, and the decoder reconstructs observations from the latent state. Prediction is performed in the low-dimensional space, whose cost is far lower than reasoning directly over high-dimensional observations.
+A world model compresses high-dimensional observations into a low-dimensional latent state and learns the evolution of the state under actions in the latent space, thereby predicting the future without interacting with the real environment. A typical structure consists of an encoder, a latent dynamics model, and a decoder: the encoder maps observations to the latent state, the latent dynamics model predicts the latent state at the next time, and the decoder reconstructs observations from the latent state. Prediction is performed in the low-dimensional space, whose cost is far lower than reasoning directly over high-dimensional observations. The general form can be written as
+\begin{equation}
+c_k = \mathrm{Enc}(X_k;\theta_e),\qquad
+\dot{c} = g(c, v_y;\theta_d),\qquad
+\hat{X}_k = \mathrm{Dec}(c_k;\theta_{dec})
+\label{equ:world_model}
+\end{equation}
+where $c_k$ is the latent state at step $k$, $X_k$ the corresponding observation, $v_y$ the speed control input, $\dot{c}$ the derivative of the latent state along the forging process, and $\theta_e,\theta_d,\theta_{dec}$ the trainable parameters of the encoder, latent dynamics, and decoder, respectively.
 
 \subsection{DeepONet}
-DeepONet learns function-to-function mappings and consists of two sub-networks, branch and trunk: the branch receives discrete samples of the input function, the trunk receives the independent variable of the output function, and the inner product of their outputs yields the function value at that variable~\cite{lu2021deeponet}. Since the output is a continuous function of the independent variable, the model can produce predictions at arbitrary locations without pre-fixing a discrete grid.
+DeepONet learns function-to-function mappings and consists of two sub-networks, branch and trunk: the branch receives discrete samples of the input function, the trunk receives the independent variable of the output function, and the inner product of their outputs yields the function value at that variable~\cite{lu2021deeponet}. Since the output is a continuous function of the independent variable, the model can produce predictions at arbitrary locations without pre-fixing a discrete grid. Its mathematical form is
+\begin{equation}
+\mathcal{G}(u)(y) = \sum_{i=1}^{p} b_i(u)\,\phi_i(y)
+\label{equ:deeponet}
+\end{equation}
+where $u$ is the input function, $y$ the independent variable of the output function, $b_i(u)$ the $i$-th coefficient output by the branch network, $\phi_i(y)$ the $i$-th basis function output by the trunk network, and $p$ the number of basis functions.
