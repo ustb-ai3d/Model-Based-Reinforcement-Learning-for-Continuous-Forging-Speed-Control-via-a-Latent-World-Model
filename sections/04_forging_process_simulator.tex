@@ -3,7 +3,7 @@
 
 锻造变形序列的几何与多物理场随变形历程连续演化。为以低维隐状态联合承载几何与温度、等效应力、损伤等信息，并支持连续时间的自回归推演，本文构建“编码器—隐动力学—解码器”（Encoder--Latent-Dynamics--Decoder）框架的锻造世界模型：编码器 $E:\mathbb{R}^{N\times 6}\to\mathbb{R}^{d}$ 将第 $k$ 步点云 $X_k\in\mathbb{R}^{N\times 6}$ 映射为隐状态 $c_k=E(X_k)\in\mathbb{R}^{d}$，作为该步工件（几何与多物理场）的紧凑快照；隐动力学模型 $g:\mathbb{R}^{d}\times\mathbb{R}\to\mathbb{R}^{d}$ 以下压速度曲线为条件，在增广空间中建模隐状态的连续演化；解码器 $\mathrm{Dec}$ 由隐状态重建点云 $\hat{X}_k=\mathrm{Dec}(c_k)\in\mathbb{R}^{N\times 6}$。由此，世界模型同时具备重建与预测两种能力：前者保证隐状态可高保真还原为几何—多物理场点云，后者保证其可沿工艺参数自回归推演。世界模型的总体框架如图~\ref{fig:world_model} 所示。
 \begin{figure}[htbp]
-\centerline{\includegraphics[width=16cm]{world_model_framework_wide.pdf}}
+\centerline{\includegraphics[width=17.6cm]{world_model_framework_wide.pdf}}
 \caption{锻造世界模型的总体框架：编码器 $E$ 将点云映射为隐状态 $c_k$，隐动力学模型 $g$ 以速度曲线为条件沿行程积分推进隐状态，解码器 $\mathrm{Dec}$ 由隐状态重建几何—多物理场点云。}
 \label{fig:world_model}
 \end{figure}
