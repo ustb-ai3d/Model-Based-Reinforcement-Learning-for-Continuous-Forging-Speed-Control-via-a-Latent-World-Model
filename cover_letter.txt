@@ -1,0 +1,22 @@
+Dear Guest Editors of the Special Topic on Vision-Language-Action and World Models,
+
+We are pleased to submit our manuscript entitled "Model-Based Reinforcement Learning for Continuous Forging Speed Control via a Latent World Model" for consideration as a Research Paper in Science China Information Sciences, for the Special Topic on Vision-Language-Action and World Models.
+
+Choosing the forging speed profile is the central decision problem in forging production: it simultaneously governs forming quality through the strain rate and determines forging time through throughput. Existing approaches fall short in two ways. Finite-element simulation is accurate but must solve the entire deformation history, taking hours to days per run, and every change of process parameters requires full recomputation, so it cannot support the large number of evaluations needed to optimize a continuous speed profile. Data-driven surrogate models, in turn, mostly map low-dimensional process parameters to aggregate or final-state outcomes and cannot describe how the full geometry and multi-physics fields evolve under an arbitrary continuous speed profile.
+
+This work addresses both limitations with a forging world model and a decision method built upon it. First, we construct a world model in an Encoder-Latent Dynamics-Decoder architecture: a PointNet++ encoder compresses the forging point cloud into a low-dimensional latent state that jointly carries geometry and multi-physics information; a Neural ODE latent dynamics model embeds the speed profile as a physical prior through a time-scale transformation and models the continuous evolution of the latent state; and a DeepONet decoder jointly reconstructs the geometry and the temperature, von Mises stress, and damage fields. Second, the speed-profile decision is formulated as a finite-horizon constrained Markov decision process within the world model and solved by offline safe reinforcement learning with Lagrangian relaxation, which yields a smooth, directly executable speed profile that satisfies the damage constraint. Third, the method is validated on a 6082 aluminum alloy control arm in the DEFORM environment: the world model attains a per-axis geometric RMSE of 1.63 mm and an averaged normalized MSE of 0.080 over the three physical fields, and the policy achieves a damage rate of 0% with a forging time of 115.14 ms and a decision time of only 105.21 ms.
+
+This work fits within topic (2), Construction and Learning of World Models, as it learns the continuous dynamics of a forging environment and predicts full-field future states under control inputs.
+
+We confirm that this manuscript is original, has not been published previously, and is not under consideration for publication elsewhere. All authors have read and approved the submitted version and agree to its submission to Science China Information Sciences. The authors declare no conflict of interest.
+
+Thank you for your time and consideration.
+
+Sincerely,
+
+XiaoKun Wang (Corresponding author)
+School of Artificial Intelligence, Shunde Innovation School,
+University of Science and Technology Beijing, Beijing, China
+Email: wangxiaokun@ustb.edu.cn
+
+On behalf of all authors: Zhaolin Yuan, YiZhou Shao, HaoKai Zeng, RuiZhe Wang, XiaoKun Wang
