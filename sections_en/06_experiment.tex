@@ -24,7 +24,7 @@ The world model is trained in two stages. Fig.~\ref{fig:train_loss} shows the tr
 To evaluate the prediction accuracy of the world model, taking the stress field as an example, its predictions are compared with the finite element (FE) simulation and the baseline method. Fig.~\ref{fig:model_result} shows the stress-field point clouds at five deformation steps along the deformation history: the first row is the FE ground truth, the second row is the prediction of the proposed model, and the third row is the result of the DeepONet baseline. The stress distribution of the proposed model is highly consistent with the ground truth, with the deviation concentrated in local regions and of small magnitude; the baseline exhibits a clear distribution shift in the stress-concentration regions.
 
 \begin{figure}[htbp]
-\centerline{\includegraphics[width=12cm]{timeline-1.pdf}}
+\centerline{\includegraphics[width=12cm]{timeline.pdf}}
 \caption{Stress-field prediction comparison: the three rows, from top to bottom, are the FE ground truth, the prediction of the proposed model, and the DeepONet baseline; each row shows the point clouds at five deformation steps along the deformation history from left to right.}
 \label{fig:model_result}
 \end{figure}
@@ -33,6 +33,7 @@ Errors are further quantified on the test set. At inference, the trained latent 
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Prediction errors of the proposed and baseline methods}
 \label{tab:model_error}
 \setlength{\tabcolsep}{5pt}
@@ -109,6 +110,7 @@ The process performance and decision efficiency of different decision methods ar
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Performance comparison of the three decision methods}
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{c c c c}
@@ -121,6 +123,9 @@ Parametric decision & 119.18$\pm$4.84 & 97.37$\pm$3.86 & 8.00 \\
 PSO        & 108.72$\pm$11.55 & 2580$\pm$1370 & 0.00 \\
 \bottomrule
 \end{tabular}
+
+\vspace{2pt}
+{\footnotesize Note: the forging time is the simulated total duration obtained by integrating the speed profile along the stroke.}
 \label{tab:Method Comparison}
 \end{table}
 
@@ -131,5 +136,9 @@ Fig.~\ref{fig:pso_objective} shows the convergence of the PSO objective: it need
 \caption{Convergence curve of the objective function during PSO solving.}
 \label{fig:pso_objective}
 \end{figure}
+
+\subsection{Industrial Validation}
+
+To verify the effectiveness of the proposed method in a real industrial setting, we conducted a forging press experiment on a real forging production line. The original process used constant-speed forging at 400~mm/s, taking about 169~ms per workpiece. In the experiment, the decision network generated a complete forging speed profile from the initial temperature field of the billet, which was deployed once to the electronically controlled press before the stroke and executed open-loop without any online state feedback. The results show that, with the proposed decision method, the forging time per workpiece was shortened to about 135~ms, a reduction of about 20\%, while the damage rate decreased from about 3\% under the original process to about 1.5\%, a relative reduction of about 50\%, indicating that the proposed method reduces workpiece damage while shortening the forging time in real forging.
 
 
