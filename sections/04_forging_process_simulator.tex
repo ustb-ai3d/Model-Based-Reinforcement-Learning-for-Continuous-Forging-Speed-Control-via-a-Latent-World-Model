@@ -38,7 +38,7 @@ c_k=\mathrm{MLP}\Big(\max_{i} f_i^{(n_{\text{SA}})}\Big)\in\mathbb{R}^{d} .
 \begin{equation}
 \frac{dc}{ds}=g\big(c,\,v_y(t)\big),\qquad \frac{dt}{ds}=\frac{1}{v_y(t)} ,
 \end{equation}
-其中 $c\in\mathbb{R}^{d}$ 为隐状态，$g:\mathbb{R}^{d}\times\mathbb{R}\to\mathbb{R}^{d}$ 为待学习的向量场（由 MLP 参数化），$t$、$s$ 分别为物理时间与行程。可见隐动力学模型沿行程 $s$ 逐步积分，而速度曲线以物理时间 $t$ 为自变量给出；二者由 $ds=v_y(t)\,dt$（等价 $dt/ds=1/v_y(t)$）相互换算，物理时间 $t$ 作为增广状态随积分同步推进，即积分步长取位移、速度以时间为横轴表示。速度曲线由此作为物理先验被嵌入时间尺度变换，使预测的时间尺度与真实工艺一致。相邻两步的隐状态通过对区间积分得到：
+其中 $c\in\mathbb{R}^{d}$ 为隐状态，$g:\mathbb{R}^{d}\times\mathbb{R}\to\mathbb{R}^{d}$ 为待学习的向量场（由 MLP 参数化），$t$、$s$ 分别为物理时间与行程。可见隐动力学模型沿行程 $s$ 逐步积分，而速度曲线以物理时间 $t$ 为自变量给出；二者由 $ds=v_y(t)\,dt$（等价 $dt/ds=1/v_y(t)$）相互换算，物理时间 $t$ 作为增广状态随积分同步推进，即积分步长取位移、速度以时间为横轴表示。速度曲线由此作为控制输入，通过时间尺度变换被嵌入隐动力学，使预测的时间尺度与真实工艺一致。相邻两步的隐状态通过对区间积分得到：
 \begin{equation}
 c_{k+1}=c_k+\int_{s_k}^{s_{k+1}} g\big(c(s),\,v_y(t(s))\big)\,ds ,
 \end{equation}

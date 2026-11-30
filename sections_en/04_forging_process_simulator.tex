@@ -22,7 +22,7 @@ On this basis, the latent dynamics model describes the continuous evolution of t
 \begin{equation}
 \frac{dc}{ds}=g\big(c,\,v_y(t)\big),\qquad \frac{dt}{ds}=\frac{1}{v_y(t)} ,
 \end{equation}
-where $c\in\mathbb{R}^{d}$ is the latent state, $g:\mathbb{R}^{d}\times\mathbb{R}\to\mathbb{R}^{d}$ is the vector field to be learned (parameterized by an MLP), and $t$ and $s$ are the physical time and stroke, respectively. Since $ds=v_y(t)\,dt$, the latent state advances along the stroke while the physical time $t$ progresses as an augmented state, embedding the speed profile as a physical prior that aligns the prediction with the true process time scale. The latent state of two adjacent steps is obtained by integrating over the interval:
+where $c\in\mathbb{R}^{d}$ is the latent state, $g:\mathbb{R}^{d}\times\mathbb{R}\to\mathbb{R}^{d}$ is the vector field to be learned (parameterized by an MLP), and $t$ and $s$ are the physical time and stroke, respectively. Since $ds=v_y(t)\,dt$, the latent state advances along the stroke while the physical time $t$ progresses as an augmented state, embedding the speed profile as a control input that aligns the prediction with the true process time scale. The latent state of two adjacent steps is obtained by integrating over the interval:
 \begin{equation}
 c_{k+1}=c_k+\int_{s_k}^{s_{k+1}} g\big(c(s),\,v_y(t(s))\big)\,ds ,
 \end{equation}
